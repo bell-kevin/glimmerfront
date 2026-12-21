@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640">
+  <defs>
+    <linearGradient id="tail" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".18" stop-color="#64ffee"/>
+      <stop offset=".48" stop-color="#32b9ff" stop-opacity=".7"/><stop offset="1" stop-color="#7350ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#f6ffff"/><stop offset=".16" stop-color="#87fff8" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#238ef9" stop-opacity="0"/>
+    </radialGradient>
+    <g id="wing">
+      <path fill="url(#tail)" d="M-8 29H6L-1 186Z"/>
+      <path fill="url(#tail)" d="M52 52H62L58 135Z"/>
+      <path fill="#d9fcff" d="M0-102 19-31 63 22 85 4 96 59 57 49 24 36 0 54Z"/>
+      <path fill="#8cf4f1" d="M0-102 19-31 28 36 0 54Z"/>
+      <path fill="#4582c9" d="M18-24 93 57 39 38 28 36Z"/>
+      <path fill="#243c7a" d="M18-24 40 17 38 39 24 36Z"/>
+      <path fill="#69ddd9" d="M61 34 85 4 96 59Z"/>
+      <path fill="#2371a7" d="M85 4 96 59 81 47Z"/>
+      <path fill="#ffffff" d="M13-16 24-37 30-12 27 47 17 28Z"/>
+      <path fill="#285bb3" d="M24-37 30-12 27 47 24 25Z"/>
+      <path fill="#23376b" d="M0-75 16-9 16 23 0 50Z"/>
+      <path fill="#54dfe3" d="M0-66 11-17 7-9 0-11Z"/>
+      <path fill="#53f6ee" d="M15 8 13 39 6 30Z"/>
+      <path fill="#fff" d="M51 24 59 7 62 54 54 50Z"/>
+      <path fill="#253c7c" d="M59 7 67 31 62 54Z"/>
+      <path fill="#39dddb" d="M33 13 48 24 49 28 33 18Z"/>
+      <ellipse cx="58" cy="53" rx="16" ry="9" fill="url(#glow)"/>
+    </g>
+    <g id="drone">
+      <path d="M-24-12-9-9 0-17 9-9 24-12 18 7 10 10 0 19-10 10-18 7Z" fill="#ff92c8"/>
+      <path d="M-24-12-13 4 0 10 13 4 24-12 18 7 10 10 0 19-10 10-18 7Z" fill="#ac3975"/>
+      <path d="M-18-8-7-4 0-12 8-4 18-8 10 3 0 9-10 3Z" fill="#4e2b72"/>
+      <circle r="5" fill="#fff1d4"/>
+    </g>
+  </defs>
+  <g transform="translate(180 318)">
+    <g fill="none" stroke="#c6e3fe" opacity=".46">
+      <circle r="112" stroke-dasharray="1 7"/>
+      <circle r="124" stroke-dasharray="38 8 2 118 3 26"/>
+      <circle r="127" stroke-width="3" stroke-dasharray="12 106 6 208"/>
+    </g>
+    <g transform="rotate(15)">
+      <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+      <ellipse rx="27" ry="27" fill="url(#glow)"/><circle r="9" fill="#fff"/>
+      <ellipse cy="48" rx="42" ry="22" fill="url(#glow)"/>
+    </g>
+  </g>
+  <use href="#drone" transform="translate(41 231) rotate(-26) scale(.74)"/>
+  <use href="#drone" transform="translate(76 199) rotate(-14) scale(.46)"/>
+  <use href="#drone" transform="translate(314 377) rotate(12) scale(.64)"/>
+  <use href="#drone" transform="translate(286 406) rotate(22) scale(.39)"/>
+</svg>

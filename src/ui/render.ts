@@ -1,10 +1,12 @@
+import { makeSky } from './sky';
+import { eyePositions } from '../game/boss';
 import { FIELD_H as H, FIELD_W as W, type EnemyKind, type Game, type GameEvent, type PickupKind } from '../game/types';
 
 const ENEMY: Record<EnemyKind, string> = {
   mote: '#faa3c4', spindle: '#fad397', lancer: '#f6829a',
   splitter: '#fed082', weaver: '#bda0ff', bulwark: '#f38db3',
 };
-const PICKUP: Record<PickupKind, [string, string]> = {
+export const PICKUP: Record<PickupKind, [string, string]> = {
   spread: ['S', '#97fff1'], rapid: ['R', '#ffdb86'], echo: ['E', '#caaaff'],
   shield: ['D', '#a9d9ff'], nova: ['N', '#ffb6ad'], life: ['+', '#abffad'],
 };
@@ -29,17 +31,13 @@ const polygon = (c: CanvasRenderingContext2D, points: number[]) => {
 
 export class Renderer {
   private readonly c: CanvasRenderingContext2D;
-  private readonly backdrop: CanvasGradient;
+  private readonly backdrop = makeSky();
   private pulses: Pulse[] = [];
 
   constructor(canvas: HTMLCanvasElement) {
     const c = canvas.getContext('2d');
     if (!c) throw new Error('A browser with Canvas 2D is required.');
     this.c = c;
-    this.backdrop = c.createLinearGradient(0, 0, W, H);
-    this.backdrop.addColorStop(0, '#1a1434');
-    this.backdrop.addColorStop(0.52, '#100f25');
-    this.backdrop.addColorStop(1, '#07141f');
   }
 
   reset(): void { this.pulses = []; }
@@ -58,10 +56,12 @@ export class Renderer {
     }
   }
 
-  draw(g: Game, reduced: boolean): void {
+  draw(g: Game, reduced: boolean, title: boolean): void {
     const c = this.c;
     c.setTransform(c.canvas.width / W, 0, 0, c.canvas.height / H, 0, 0);
-    c.fillStyle = this.backdrop;
+    c.drawImage(this.backdrop, 0, 0, W, H);
+    if (title) return;
+    c.fillStyle = '#060d24c9';
     c.fillRect(0, 0, W, H);
     for (const star of STARS) {
       c.fillStyle = star.layer === 3 ? '#b2d8ed8c' : '#aeb7f25c';
@@ -96,11 +96,22 @@ export class Renderer {
       else if (e.kind === 'spindle') polygon(c, [-12, 0, 0, -13, 12, 0, 0, 13]);
       else polygon(c, [-11, -6, 0, -9, 11, -6, 8, 4, 0, 11, -8, 4]);
       c.fill();
+      c.strokeStyle = '#ffebfead'; c.lineWidth = .8; c.stroke();
+      c.fillStyle = '#4510365a'; polygon(c, [-10, 0, 0, 4, 10, 0, 0, 10]); c.fill();
       c.fillStyle = '#331328'; circle(c, 0, 0, 4); c.fill();
       c.fillStyle = '#fff0f2'; circle(c, 0, 0, 1.6); c.fill();
       c.restore();
     }
     if (boss) {
+      if (boss.kind === 'twinheart') {
+        for (const [x, y] of eyePositions(boss)) {
+          c.beginPath(); c.moveTo(boss.x, boss.y); c.lineTo(x, y);
+          c.lineWidth = 1; c.strokeStyle = '#ff9caf99'; c.stroke();
+          circle(c, x, y, 8); c.fillStyle = '#ff9caf'; c.fill();
+          circle(c, x, y, 6); c.fillStyle = '#381841'; c.fill();
+          circle(c, x, y, 3); c.fillStyle = '#fff1ef'; c.fill();
+        }
+      }
       c.save(); c.translate(boss.x, boss.y);
       const fill = boss.kind === 'bloom' ? '#ffc193' : boss.kind === 'tidecutter' ? '#eba5ff' : '#ff9caf';
       c.fillStyle = boss.flash > 0 && !reduced ? '#fff' : fill;
@@ -113,15 +124,7 @@ export class Renderer {
       }
       polygon(c, points); c.fill();
       circle(c, 0, 0, boss.r * 0.61); c.fillStyle = '#3b183f'; c.fill();
-      if (boss.kind === 'twinheart') {
-        for (const side of [-1, 1]) {
-          const a = boss.orbit;
-          circle(c, Math.cos(a) * boss.r * .42 * side, Math.sin(a) * boss.r * .32 * side, boss.r * .14);
-          c.fillStyle = '#fff1ef'; c.fill();
-        }
-      } else {
-        circle(c, 0, 0, boss.r * 0.23); c.fillStyle = '#fff3dc'; c.fill();
-      }
+      circle(c, 0, 0, boss.r * 0.23); c.fillStyle = '#fff3dc'; c.fill();
       c.restore();
     }
     for (const gem of g.gems) {
@@ -134,7 +137,10 @@ export class Renderer {
       c.strokeStyle = color; c.lineWidth = 1.5; c.stroke(); c.fillStyle = color; c.fillText(label, p.x, p.y);
     }
     for (const b of g.shots) {
-      c.fillStyle = b.kind === 'echo' ? '#bfb6ff' : '#92ffe5'; c.fillRect(b.x - 1.4, b.y - 6, 2.8, 12);
+      c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vx, -b.vy));
+      c.fillStyle = b.kind === 'echo' ? '#9170ffaa' : '#4cfdddaa';
+      c.fillRect(-2, -5, 4, 14);
+      c.fillStyle = '#fff'; c.fillRect(-.8, -5, 1.6, 8); c.restore();
     }
     for (const b of g.enemyShots) {
       circle(c, b.x, b.y, b.r); c.fillStyle = b.kind === 'ring' ? '#ffe28b' : '#ff8eab'; c.fill();
@@ -157,7 +163,16 @@ export class Renderer {
       }
       const thrust = reduced ? 17 : 17 + Math.sin(g.time * 29) * 4;
       c.fillStyle = '#648afe'; polygon(c, [-4, 8, 0, thrust, 4, 8]); c.fill();
-      c.fillStyle = '#72e5ce'; polygon(c, [0, -15, 13, 10, 3, 6, 0, 10, -3, 6, -13, 10]); c.fill();
+      c.fillStyle = '#e6fdff'; polygon(c, [0, -17, 15, 11, 3, 7, 0, 10, -3, 7, -15, 11]); c.fill();
+      c.fillStyle = '#49dcca'; polygon(c, [0, -12, 15, 11, 3, 7, 0, 10, -3, 7, -15, 11]); c.fill();
+      c.fillStyle = '#195199'; polygon(c, [0, -12, 7, 7, 0, 9, -7, 7]); c.fill();
+      for (let i = 0; i < p.echo; i++) {
+        for (const side of [-1, 1]) {
+          const x = side * (24 + i * 12);
+          const y = 4 + 8 * i;
+          c.fillStyle = '#cdb8ff'; polygon(c, [x, y - 5, x + 3, y + 4, x - 3, y + 4]); c.fill();
+        }
+      }
       c.fillStyle = '#f3fffb'; circle(c, 0, 0, p.r); c.fill();
       c.restore();
     }

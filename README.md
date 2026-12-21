@@ -1,30 +1,43 @@
 # Glimmerfront
 
-[Play Glimmerfront](https://bell-kevin.github.io/glimmerfront/)
+[Play Glimmerfront](https://bell-kevin.github.io/glimmerfront/) on a phone, tablet or desktop.
 
-Glimmerfront is an original, endless arcade space shooter for phone, tablet and desktop. Pilot the Kite through waves of Hush drones, collect lumen to build your score multiplier, and challenge a guardian every fifth wave. A run ends when the last ship is lost; the best ten scores stay on your device.
+Fly the Kite through waves of crystal drones. Protect its bright white core, catch gold lumen and face a guardian every fifth wave. Hollow Bloom fires spirals, Tidecutter sweeps the field with beams and Twin Heart sends out a brood of motes. Beat all three and they return stronger.
 
 ## How to fly
 
 | Action | Keyboard | Touch or mouse |
 | --- | --- | --- |
-| Steer | Arrow keys or WASD | Drag anywhere in the flight field; movement is relative to where you begin dragging |
-| Fire | Automatic by default; hold Space when auto-fire is off | Automatic by default; drag to shoot when auto-fire is off |
-| Use a nova | X | Nova button |
-| Pause | P or Escape | Pause button |
+| Steer | Arrows or WASD | Drag anywhere on the field. The Kite moves relative to where you start the drag. |
+| Fire | Automatic by default. Hold Space for manual fire. | Drag to fire even with auto-fire off. |
+| Nova | X | Press Nova or tap the field with a second finger while steering. |
+| Pause or resume | P or Escape | Press Pause or Resume flight. |
 
-Launch starts you with three ships and two novas. A nova clears hostile shots, briefly protects the Kite and damages foes on screen. Fly near lumen to attract it: a chain of 20 raises the multiplier, up to ×8, but a hit or three quiet seconds resets it. Pickups add spread (S), faster fire (R), echo wing shots (E), a one-hit shield (D), a nova (N), or an extra ship (+).
+You start with three ships and two novas. A nova clears hostile shots, briefly protects the Kite and damages foes on screen. Fly near lumen to attract it. Every 20 lumen in a chain raises the multiplier, up to ×8. Losing a ship or going three seconds without lumen resets it.
 
-Auto-fire and sound are optional and saved locally. The game pauses when you leave the tab and respects your browser's reduced-motion setting. There is no account, install, server or online leaderboard.
+| Pickup | Effect |
+| --- | --- |
+| S | Spread your shots across more lanes |
+| R | Fire faster |
+| E | Add a pair of echo cannons |
+| D | Block one hit with a shield |
+| N | Recharge a nova |
+| + | Gain an extra ship |
+
+Open **Guide** before launch or while paused to switch sound or auto-fire on or off. Leaving the tab pauses the game. The browser's reduced-motion setting disables star movement, hit flashes and explosion pulses.
+
+After a run, enter a pilot name and choose **Save score** to keep a qualifying score. The ten highest saved scores and your settings stay in this browser. When local storage is blocked, scores last only until the page closes or reloads.
 
 ## Run locally
 
-Use Node.js 22.18 or later. On Node.js 22, make sure to use the latest patch release.
+Use a current Node.js 22 release (22.18 or later) or Node.js 24.
 
 ```sh
 npm ci
 npm run dev
 ```
+
+## Verify and deploy
 
 ```sh
 npm run lint
@@ -34,6 +47,8 @@ npm run build
 npm run preview
 ```
 
-The production site is written to `dist/`. It uses relative asset URLs and can be served from a subdirectory. The fixed-step game engine in `src/game/` runs independently of React, the canvas renderer and browser audio.
+The fixed-step engine in `src/game/` runs independently of React, Canvas 2D and Web Audio. Vite writes a static site with relative asset paths to `dist/`.
+
+For a fork, set **Settings → Pages → Source** to **GitHub Actions**. The Pages workflow checks and builds the game on pushes to `main` before deploying `dist/`.
 
 Copyright (C) 2026 Kevin Bell. Free software under the [GNU Affero General Public License v3.0](LICENSE).

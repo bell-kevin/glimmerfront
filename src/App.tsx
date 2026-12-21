@@ -1,11 +1,13 @@
+import { BookOpen, Code, Crosshair, Gem, Keyboard, Orbit, Pause, Play, Sparkles, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { randomSeed } from './game/rng';
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { BOSS_NAMES, bossFor } from './game/boss';
 import { addScore, NAME_MAX, parseScores, qualifies } from './game/scores';
-import { FIELD_H, FIELD_W, STEP, type Game } from './game/types';
-import { createGame, step } from './game/world';
+import { FIELD_H, FIELD_W, STEP, type Game, type PickupKind } from './game/types';
+import { CHAIN_TIME, createGame, step } from './game/world';
 import { isBossWave } from './game/waves';
 import { ArcadeAudio } from './ui/audio';
-import { PICKUP_NAMES, Renderer } from './ui/render';
+import { PICKUP, PICKUP_NAMES, Renderer } from './ui/render';
 
 type Mode = 'ready' | 'playing' | 'paused' | 'over';
 type Drag = { id: number; x: number; y: number; originalX: number; originalY: number; targetX: number; targetY: number };
@@ -26,7 +28,8 @@ function summary(g: Game) {
   return {
     score: g.score, lives: g.lives, wave: g.wave, novas: g.player.novas, multiplier: g.multiplier,
     spread: g.player.spread, rapid: g.player.rapid, echo: g.player.echo, shield: g.player.shield,
-    interlude: g.interlude > 0,
+    interlude: g.interlude > 0, chain: g.chain, timeLeft: Math.max(0, g.chainTimer / CHAIN_TIME),
+    alive: g.player.alive,
     bossName: g.boss?.name ?? '', bossHp: g.boss ? Math.max(0, g.boss.hp / g.boss.maxHp * 100) : 0,
   };
 }
@@ -42,6 +45,8 @@ export default function App() {
   const [name, setName] = useState('');
   const [notice, setNotice] = useState('');
   const [noCanvas, setNoCanvas] = useState(false);
+  const help = useRef<HTMLDialogElement>(null);
+  const records = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const render = useRef<Renderer | null>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
@@ -65,11 +70,11 @@ export default function App() {
   }
 
   function start() {
-    game.current = createGame(Math.floor(Math.random() * 0x1_0000_0000));
+    game.current = createGame(randomSeed());
     clearInput();
     setHud(summary(game.current));
     banner.current = '';
-    setNotice('Wave 1');
+    setNotice('');
     setSaved(false);
     setStored(true);
     render.current?.reset();
@@ -93,6 +98,7 @@ export default function App() {
     setScores(table);
     setStored(writeStorage(SCORE_KEY, JSON.stringify(table)));
     setSaved(true);
+    restartButton.current?.focus();
   }
 
   useEffect(() => {
@@ -114,6 +120,7 @@ export default function App() {
     let before: number | null = null;
     let modeBefore: Mode = 'ready';
     let needsDraw = true;
+    let clearNoticeAt = 0;
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const { width } = el.getBoundingClientRect();
@@ -151,16 +158,19 @@ export default function App() {
           renderer.effects(current.events, STEP, motion.matches);
           if (settings.current.sound) audio.current?.play(current.events);
           for (const e of current.events) {
-            if (e.type === 'waveStart') banner.current = `Wave ${e.wave}`;
             if (e.type === 'pickup') banner.current = PICKUP_NAMES[e.kind];
-            if (e.type === 'bossWarning') banner.current = `Incoming: ${e.name}`;
             if (e.type === 'bossDown') banner.current = `${e.name} defeated`;
             if (e.type === 'extraLife') banner.current = 'Extra life';
             if (e.type === 'playerHit') banner.current = current.lives ? `Ship lost. ${current.lives} remaining.` : 'Last ship lost';
           }
           if (banner.current) {
             setNotice(banner.current);
+            clearNoticeAt = current.time + 1.7;
             banner.current = '';
+          }
+          if (clearNoticeAt && current.time >= clearNoticeAt) {
+            setNotice('');
+            clearNoticeAt = 0;
           }
           elapsed -= STEP;
           if (current.status === 'over') {
@@ -168,7 +178,7 @@ export default function App() {
             active.current = 'over';
             setMode('over');
             setHud(summary(current));
-            setNotice('Run complete');
+            setNotice('');
             elapsed = 0;
             break;
           }
@@ -182,7 +192,7 @@ export default function App() {
         elapsed = 0;
       }
       if (needsDraw || changedMode || currentMode === 'playing') {
-        renderer.draw(current, motion.matches);
+        renderer.draw(current, motion.matches, currentMode === 'ready');
         needsDraw = false;
       }
       frame = requestAnimationFrame(tick);
@@ -212,16 +222,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (mode === 'paused') resumeButton.current?.focus();
-    if (mode === 'over') (scoreInput.current ?? restartButton.current)?.focus();
+    if (mode === 'paused' && !document.querySelector('dialog[open]')) resumeButton.current?.focus();
+    if (mode === 'over') {
+      const target = window.matchMedia('(pointer: fine)').matches ? scoreInput.current : null;
+      (target ?? restartButton.current)?.focus();
+    }
   }, [mode]);
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>) {
-    if (active.current !== 'playing' || event.button !== 0 || drag.current || !game.current) return;
+    if (active.current !== 'playing' || event.button !== 0 || !game.current) return;
+    if (drag.current) {
+      if (event.pointerType === 'touch') nova.current = true;
+      return;
+    }
     const { x, y } = game.current.player;
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, originalX: x, originalY: y, targetX: x, targetY: y };
     event.currentTarget.setPointerCapture(event.pointerId);
-    event.currentTarget.focus();
+    event.currentTarget.focus({ preventScroll: true });
   }
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>) {
@@ -236,40 +253,71 @@ export default function App() {
     if (drag.current?.id === event.pointerId) drag.current = null;
   }
 
+  function switchSound() {
+    settings.current.sound = !sound;
+    if (!sound) audio.current?.enable();
+    writeStorage(SOUND_KEY, sound ? 'off' : 'on');
+    setSound(!sound);
+    if (mode === 'playing') canvas.current?.focus({ preventScroll: true });
+  }
+  function switchAuto() {
+    settings.current.auto = !auto;
+    writeStorage(FIRE_KEY, auto ? 'off' : 'on');
+    setAuto(!auto);
+    if (mode === 'playing') canvas.current?.focus({ preventScroll: true });
+  }
+
+  const controls = <>
+    <h2><Keyboard /> Controls</h2>
+    <dl className="keys">
+      <div><dt>Steer</dt><dd><kbd>WASD</kbd> or <kbd>← ↑ ↓ →</kbd></dd></div>
+      <div><dt>Fire</dt><dd><kbd>Space</kbd></dd></div>
+      <div><dt>Nova</dt><dd><kbd>X</kbd></dd></div>
+      <div><dt>Pause</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd></div>
+    </dl>
+    <p>Drag anywhere to steer and fire. Tap with a second finger to clear enemy shots with a nova.</p>
+    <div className="settings">
+      <button aria-pressed={auto} onClick={switchAuto}><Crosshair /> Auto-fire <b>{auto ? 'On' : 'Off'}</b></button>
+      <button aria-pressed={sound} onClick={switchSound}>{sound ? <Volume2 /> : <VolumeX />} Sound <b>{sound ? 'On' : 'Off'}</b></button>
+    </div>
+    <a href="https://github.com/bell-kevin/glimmerfront" target="_blank" rel="noreferrer"><Code /> Source code · AGPL v3</a>
+  </>;
+
+  const guide = <>
+    <h2><Gem /> Pickups</h2>
+    <ul className="pickups">
+      {(Object.keys(PICKUP) as PickupKind[]).map((kind) => <li key={kind}>
+        <b style={{color: PICKUP[kind][1]}}>{PICKUP[kind][0]}</b>{PICKUP_NAMES[kind]}
+      </li>)}
+    </ul>
+    <p>Collect gold lumen to build a chain. Every 20 adds a multiplier up to ×8. Lose a ship or go three seconds without lumen and the chain resets.</p>
+  </>;
+
+  const leaderboard = <>
+    <h2><Trophy /> Flight records</h2>
+    {scores.length ? (
+      <div className="ranking">
+        <table>
+          <caption className="sr-only">Ten best scores on this device</caption>
+          <thead><tr><th>Pilot</th><th>Wave</th><th>Score</th></tr></thead>
+          <tbody>{scores.map((s, i) => (
+            <tr key={i}><th scope="row">{s.name}</th><td>{s.wave}</td><td>{nf.format(s.score)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    ) : <p>Finish a run and save your score to claim the first spot on this device.</p>}
+  </>;
+
   return (
     <main className="shell">
-      <section className="intro">
-        <p className="eyebrow"><span className="dot" /> Free browser arcade</p>
-        <h1>Glimmerfront<span>.</span></h1>
-        <p>You fly the Kite, the last ship in a quiet stretch of space. Break through the Hush, gather its lumen and see how long your light holds.</p>
-        <h2 id="flight-controls-heading">Flight controls</h2>
-        <ul>
-          <li>Drag anywhere in the field to steer without covering your ship.</li>
-          <li><kbd>WASD</kbd> or <kbd>↑ ↓ ← →</kbd> to move. With auto-fire off, hold <kbd>Space</kbd> or drag to shoot.</li>
-          <li><kbd>X</kbd> clears hostile shots with a nova. <kbd>P</kbd> or <kbd>Esc</kbd> pauses.</li>
-        </ul>
-        <div className="settings">
-          <button type="button" aria-pressed={auto} onClick={() => {
-            settings.current.auto = !auto;
-            writeStorage(FIRE_KEY, auto ? 'off' : 'on'); setAuto(!auto);
-            if (mode === 'playing') canvas.current?.focus();
-          }}>Auto-fire: {auto ? 'On' : 'Off'}</button>
-          <button type="button" aria-pressed={sound} onClick={() => {
-            settings.current.sound = !sound;
-            if (!sound) audio.current?.enable();
-            writeStorage(SOUND_KEY, sound ? 'off' : 'on'); setSound(!sound);
-            if (mode === 'playing') canvas.current?.focus();
-          }}>Sound: {sound ? 'On' : 'Off'}</button>
-        </div>
-      </section>
-
+      <h1 className="sr-only">Glimmerfront</h1>
+      <p id="flight-controls-heading" className="sr-only">Drag or use the arrow keys to steer. Space fires, X uses a nova, P pauses.</p>
+      <aside className="left">
+        <h2><Orbit /> The mission</h2>
+        <p>Fly the Kite through the Hush. Dodge crystal drones, protect your glowing core and face a guardian every fifth wave.</p>
+        {controls}
+      </aside>
       <section className="cabinet" aria-label="Glimmerfront game">
-        <div className="hud" aria-label="Flight status">
-          <div><span>Score</span><strong>{nf.format(hud.score)}</strong></div>
-          <div><span>Wave</span><strong>{hud.wave}</strong></div>
-          <div><span>Ships</span><strong>{hud.lives}</strong></div>
-          <div><span>Chain</span><strong>×{hud.multiplier}</strong></div>
-        </div>
         <div className="field">
           <canvas
             ref={canvas} width={FIELD_W} height={FIELD_H} tabIndex={mode === 'playing' ? 0 : -1} aria-label="Flight field" aria-describedby="flight-controls-heading"
@@ -288,87 +336,100 @@ export default function App() {
               }
             }}
           >Glimmerfront uses a canvas to display the flight field.</canvas>
-          {mode === 'playing' && hud.interlude && (
-            <div className="wave-card" aria-hidden="true">
-              <span>{isBossWave(hud.wave) ? 'Guardian incoming' : 'Entering sector'}</span>
-              <strong>{isBossWave(hud.wave) ? BOSS_NAMES[bossFor(hud.wave).kind] : `Wave ${hud.wave}`}</strong>
+
+          {mode === 'playing' && <>
+            <div className="hud" aria-label="Flight status">
+              <div><span>Score</span><strong>{nf.format(hud.score)}</strong></div>
+              <div><span>Wave</span><strong>{hud.wave}</strong></div>
+              <div><span>Ships</span><strong>{hud.lives}</strong></div>
+              <div><span>Chain</span><strong>×{hud.multiplier}</strong></div>
+              <i style={{ transform: `scaleX(${hud.timeLeft})` }} />
             </div>
-          )}
-          {mode === 'playing' && hud.bossName && <div className="boss-meter">
-            <label htmlFor="boss-health">{hud.bossName}</label>
-            <progress id="boss-health" max="100" value={hud.bossHp} />
+            <div className="wave-card" role="status" aria-atomic="true">
+              {hud.interlude && <>
+                <span>{isBossWave(hud.wave) ? `Wave ${hud.wave} · Guardian incoming` : 'Entering sector'}</span>
+                <strong>{isBossWave(hud.wave) ? BOSS_NAMES[bossFor(hud.wave).kind] : `Wave ${hud.wave}`}</strong>
+                {hud.wave === 1 && <p>Drag or use the arrow keys to steer</p>}
+              </>}
+            </div>
+            {hud.bossName && <div className="boss-meter">
+              <label htmlFor="boss-health">{hud.bossName}</label>
+              <progress id="boss-health" max="100" value={hud.bossHp} />
+            </div>}
+            <p className="announcement" role="status">{notice}</p>
+          </>}
+          {mode === 'ready' && <div className="splash">
+            <div className="title" aria-hidden="true">Glimmer<span>front</span></div>
+            <div className="launch">
+              <button className="primary" disabled={noCanvas} onClick={start}>
+                <Play fill="currentColor" /> Launch Kite
+              </button>
+              {noCanvas ? <p role="alert">Canvas 2D is unavailable.</p> :
+                <p>{scores.length ? `Best score · ${nf.format(scores[0].score)}` : 'Three ships · Two novas'}</p>}
+            </div>
           </div>}
-          {mode !== 'playing' && (
-            <div className={mode === 'ready' ? 'overlay ready' : 'overlay'}>
-              <div className="dialog">
-                {mode === 'ready' && <>
-                  <div className="orbit" aria-hidden="true" />
-                  <h2>Take flight</h2>
-                  <p>Three ships. Two novas. One shot at the record.</p>
-                  <button className="primary" type="button" disabled={noCanvas} onClick={start}>Launch Kite</button>
-                  {noCanvas && <p role="alert">Canvas 2D isn’t available in this browser.</p>}
-                </>}
-                {mode === 'paused' && <>
-                  <p className="eyebrow">Flight hold</p>
-                  <h2>Paused</h2>
-                  <button className="primary" type="button" ref={resumeButton} onClick={resume} onKeyDown={(e) => {
-                    if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume();
-                  }}>Resume flight</button>
-                </>}
-                {mode === 'over' && <>
-                  <p className="eyebrow">Run complete · Wave {hud.wave}</p>
-                  <h2>{nf.format(hud.score)} points</h2>
-                  {!saved && qualifies(scores, hud.score) && (
-                    <form onSubmit={saveScore}>
-                      <label htmlFor="pilot">Pilot name</label>
-                      <input id="pilot" ref={scoreInput} maxLength={NAME_MAX * 2} placeholder="Pilot" value={name} onChange={(e) => setName(e.target.value)} />
-                      <button type="submit">Save score</button>
-                    </form>
-                  )}
-                  {saved && <p role="status">{stored ? 'Score saved on this device.' : 'Score saved for this visit only.'}</p>}
-                  <button className="primary" type="button" ref={restartButton} onClick={start}>Fly again</button>
-                </>}
-              </div>
+          {(mode === 'paused' || mode === 'over') && (
+            <div className="overlay">
+              {mode === 'paused' ? <>
+                <p className="eyebrow">Wave {hud.wave} · {nf.format(hud.score)} pts</p>
+                <h2>Paused</h2>
+                <p className="loadout">Spread {hud.spread} · Rapid {hud.rapid} · Echo {hud.echo}<br />Shield {hud.shield ? 'on' : 'off'} · {hud.chain} lumen in chain</p>
+                <button className="primary" ref={resumeButton} onClick={resume} onKeyDown={(e) => {
+                  if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) resume();
+                }}>Resume flight</button>
+                <button onClick={() => setGameMode('ready')}>End run</button>
+              </> : <>
+                <p className="eyebrow">Run complete · Wave {hud.wave}</p>
+                <h2>{nf.format(hud.score)} points</h2>
+                {!saved && qualifies(scores, hud.score) && (
+                  <form onSubmit={saveScore}>
+                    <label htmlFor="pilot">Pilot name</label>
+                    <input id="pilot" ref={scoreInput} maxLength={NAME_MAX * 2} placeholder="Pilot" value={name} onChange={(e) => setName(e.target.value)} />
+                    <button type="submit">Save score</button>
+                  </form>
+                )}
+                {saved && <p role="status">{stored ? 'Score saved on this device.' : 'Score saved for this visit only.'}</p>}
+                <button className="primary" ref={restartButton} onClick={start}>Fly again</button>
+              </>}
             </div>
           )}
         </div>
         <div className="flight-controls">
-          <button type="button" disabled={mode !== 'playing' || hud.novas === 0} onClick={() => {
-            nova.current = true;
-            canvas.current?.focus({ preventScroll: true });
-          }}>Nova · {hud.novas}</button>
-          <button type="button" disabled={mode === 'ready' || mode === 'over'} onClick={() => {
-            if (active.current === 'paused') resume();
-            else setGameMode('paused');
-          }}>{mode === 'paused' ? 'Resume' : 'Pause'}</button>
+          {mode === 'playing' ? <>
+            <button className="nova" onPointerDown={(e) => e.preventDefault()} disabled={!hud.alive || hud.novas === 0} onClick={() => {
+              nova.current = true;
+              canvas.current?.focus({ preventScroll: true });
+            }}><Sparkles /> Nova · {hud.novas}</button>
+            <button onClick={() => setGameMode('paused')}><Pause /> Pause</button>
+          </> : <>
+            <button onClick={() => help.current?.showModal()}><BookOpen /> Guide</button>
+            <button onClick={() => records.current?.showModal()}><Trophy /> Scores</button>
+          </>}
         </div>
-        <div className="equipment" aria-label="Equipment">
-          <span>Spread {hud.spread}</span><span>Rapid {hud.rapid}</span><span>Echo {hud.echo}</span><span>Shield {hud.shield ? 'On' : 'Off'}</span>
-        </div>
-        <p className="announcement" role="status">{notice}</p>
       </section>
 
-      <section className="scores" aria-labelledby="score-heading">
-        <p className="eyebrow">This device</p>
-        <h2 id="score-heading">Flight records</h2>
-        {scores.length ? (
-          <table>
-            <caption className="sr-only">Ten best local runs</caption>
-            <thead><tr><th>Rank</th><th>Pilot</th><th>Score</th><th>Wave</th></tr></thead>
-            <tbody>{scores.map((s, i) => (
-              <tr key={i}><td>{i + 1}</td><th scope="row">{s.name}</th><td>{nf.format(s.score)}</td><td>{s.wave}</td></tr>
-            ))}</tbody>
-          </table>
-        ) : <p>No scores yet. Finish a run to claim the top spot.</p>}
-        <p className="note">A guardian arrives every fifth wave. Collect 20 lumen in a chain for a multiplier boost, up to ×8.</p>
-        <h2>Supply drops</h2>
-        <dl className="drops">
-          <dt>S</dt><dd>Spread shot</dd><dt>R</dt><dd>Rapid fire</dd>
-          <dt>E</dt><dd>Echo wing</dd><dt>D</dt><dd>Shield</dd>
-          <dt>N</dt><dd>Nova</dd><dt>+</dt><dd>Extra ship</dd>
-        </dl>
-        <a className="source" href="https://github.com/bell-kevin/glimmerfront">Source code · AGPL v3</a>
-      </section>
+      <aside className="right">
+        {mode === 'playing' || mode === 'paused' ? <>
+          <h2><Crosshair /> Systems</h2>
+          <div className="equipment">
+            <span>Spread {hud.spread}</span><span>Rapid {hud.rapid}</span><span>Echo {hud.echo}</span><span>Shield {hud.shield ? 'On' : 'Off'}</span>
+          </div>
+          <p>{hud.chain} lumen in chain</p>
+        </> : leaderboard}
+        {guide}
+      </aside>
+
+      <dialog ref={help} aria-label="Flight guide" onClose={() => resumeButton.current?.focus()}>
+        <button className="close" onClick={() => help.current?.close()} aria-label="Close guide"><X /></button>
+        <h2><Orbit /> The mission</h2>
+        <p>Avoid hits to your glowing core. Every fifth wave brings a guardian.</p>
+        {controls}{guide}
+      </dialog>
+      <dialog ref={records} aria-label="High scores" onClose={() => resumeButton.current?.focus()}>
+        <button className="close" onClick={() => records.current?.close()} aria-label="Close records"><X /></button>
+        {leaderboard}
+        {!scores.length && <div className="orbit" aria-hidden="true" />}
+      </dialog>
     </main>
   );
 }
