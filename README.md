@@ -1,5 +1,7 @@
 # Glimmerfront
 
+[Play Glimmerfront](https://bell-kevin.github.io/glimmerfront/)
+
 Glimmerfront is an original, endless arcade space shooter for phone, tablet and desktop. Pilot the Kite through waves of Hush drones, collect lumen to build your score multiplier, and challenge a guardian every fifth wave. A run ends when the last ship is lost; the best ten scores stay on your device.
 
 ## How to fly

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260">
+  <defs>
+    <radialGradient id="sun" cx=".67" cy=".19" r=".72">
+      <stop stop-color="#fff7cc"/><stop offset=".31" stop-color="#ffc494"/>
+      <stop offset=".64" stop-color="#ed7e90"/><stop offset=".98" stop-color="#74387c"/>
+    </radialGradient>
+    <radialGradient id="shade" cx=".28" cy=".98" r="1.05">
+      <stop stop-color="#201840"/><stop offset=".46" stop-color="#49316d"/>
+      <stop offset=".85" stop-color="#673884" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring">
+      <stop stop-color="#6b62ef"/><stop offset=".57" stop-color="#ffb0dc"/><stop offset="1" stop-color="#fff1b4"/>
+    </linearGradient>
+    <linearGradient id="jet" x2="0" y2="1">
+      <stop stop-color="#adfff5"/><stop offset="1" stop-color="#6088ff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="disc"><circle cx="184" cy="113" r="76"/></clipPath>
+    <path id="star" d="M0 -7 1.5 -1.5 6 0 1.5 1.5 0 7 -1.5 1.5 -6 0 -1.5 -1.5Z"/>
+  </defs>
+  <g fill="#ffefc8">
+    <use href="#star" x="40" y="112"/><use href="#star" x="296" y="158"/>
+    <use href="#star" x="244" y="34"/><use href="#star" x="93" y="55"/>
+  </g>
+  <g transform="rotate(-22 184 113)">
+    <ellipse cx="184" cy="113" rx="158" ry="23" fill="none" stroke="url(#ring)" stroke-width="9"/>
+    <circle cx="184" cy="113" r="76" fill="url(#sun)"/>
+    <g clip-path="url(#disc)">
+      <path d="M90 82 Q180 95 272 82 M100 72 Q216 79 243 71 M126 49 Q204 55 238 47" stroke="#ffe2ad" opacity=".48" stroke-width="5" fill="none"/>
+      <path d="M90 100 Q210 120 272 97 M110 146 Q202 164 264 145" stroke="#ba597e" stroke-width="14" fill="none" opacity=".5"/>
+      <circle cx="184" cy="113" r="76" fill="url(#shade)"/>
+    </g>
+    <path d="M26 113a158 23 0 0 0 316 0" fill="none" stroke="url(#ring)" stroke-width="9"/>
+    <path d="M16 113a168 30 0 0 0 336 0" fill="none" stroke="url(#ring)" stroke-width="1.5"/>
+  </g>
+  <circle cx="73" cy="80" r="9" fill="#7566b2"/><path d="M70 72q11 7 5 16a9 9 0 0 0 -5 -16" fill="#b4c6ff"/>
+  <g transform="translate(168 169) rotate(21)">
+    <path d="M-9 6 0 92 9 6" fill="url(#jet)"/>
+    <path d="M0 -40 33 23 9 12 0 22 -9 12 -33 23Z" fill="#9efae5"/>
+    <path d="M0 -40 33 23 9 12Z" fill="#4eafc9"/>
+    <path d="M0 -40 -33 23 -9 12Z" fill="#e0fff6"/>
+    <path d="M0 -22 -6 1 0 6 6 1Z" fill="#313064"/>
+  </g>
+</svg>

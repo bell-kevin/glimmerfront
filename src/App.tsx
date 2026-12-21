@@ -75,13 +75,13 @@ export default function App() {
     render.current?.reset();
     if (settings.current.sound) audio.current?.enable();
     setGameMode('playing');
-    canvas.current?.focus();
+    canvas.current?.focus({ preventScroll: true });
   }
 
   function resume() {
     if (settings.current.sound) audio.current?.enable();
     setGameMode('playing');
-    canvas.current?.focus();
+    canvas.current?.focus({ preventScroll: true });
   }
 
   function saveScore(event: FormEvent<HTMLFormElement>) {
@@ -151,6 +151,7 @@ export default function App() {
           renderer.effects(current.events, STEP, motion.matches);
           if (settings.current.sound) audio.current?.play(current.events);
           for (const e of current.events) {
+            if (e.type === 'waveStart') banner.current = `Wave ${e.wave}`;
             if (e.type === 'pickup') banner.current = PICKUP_NAMES[e.kind];
             if (e.type === 'bossWarning') banner.current = `Incoming: ${e.name}`;
             if (e.type === 'bossDown') banner.current = `${e.name} defeated`;
@@ -251,11 +252,13 @@ export default function App() {
           <button type="button" aria-pressed={auto} onClick={() => {
             settings.current.auto = !auto;
             writeStorage(FIRE_KEY, auto ? 'off' : 'on'); setAuto(!auto);
+            if (mode === 'playing') canvas.current?.focus();
           }}>Auto-fire: {auto ? 'On' : 'Off'}</button>
           <button type="button" aria-pressed={sound} onClick={() => {
             settings.current.sound = !sound;
             if (!sound) audio.current?.enable();
             writeStorage(SOUND_KEY, sound ? 'off' : 'on'); setSound(!sound);
+            if (mode === 'playing') canvas.current?.focus();
           }}>Sound: {sound ? 'On' : 'Off'}</button>
         </div>
       </section>
@@ -296,12 +299,12 @@ export default function App() {
             <progress id="boss-health" max="100" value={hud.bossHp} />
           </div>}
           {mode !== 'playing' && (
-            <div className="overlay">
+            <div className={mode === 'ready' ? 'overlay ready' : 'overlay'}>
               <div className="dialog">
                 {mode === 'ready' && <>
-                  <p className="eyebrow">Endless arcade</p>
+                  <div className="orbit" aria-hidden="true" />
                   <h2>Take flight</h2>
-                  <p>Three ships. Two novas. The Hush won’t wait.</p>
+                  <p>Three ships. Two novas. One shot at the record.</p>
                   <button className="primary" type="button" disabled={noCanvas} onClick={start}>Launch Kite</button>
                   {noCanvas && <p role="alert">Canvas 2D isn’t available in this browser.</p>}
                 </>}
@@ -332,7 +335,7 @@ export default function App() {
         <div className="flight-controls">
           <button type="button" disabled={mode !== 'playing' || hud.novas === 0} onClick={() => {
             nova.current = true;
-            canvas.current?.focus();
+            canvas.current?.focus({ preventScroll: true });
           }}>Nova · {hud.novas}</button>
           <button type="button" disabled={mode === 'ready' || mode === 'over'} onClick={() => {
             if (active.current === 'paused') resume();
@@ -357,7 +360,14 @@ export default function App() {
             ))}</tbody>
           </table>
         ) : <p>No scores yet. Finish a run to claim the top spot.</p>}
-        <p className="note">There’s a guardian every fifth wave. Collect lumen in quick succession to grow your score multiplier.</p>
+        <p className="note">A guardian arrives every fifth wave. Collect 20 lumen in a chain for a multiplier boost, up to ×8.</p>
+        <h2>Supply drops</h2>
+        <dl className="drops">
+          <dt>S</dt><dd>Spread shot</dd><dt>R</dt><dd>Rapid fire</dd>
+          <dt>E</dt><dd>Echo wing</dd><dt>D</dt><dd>Shield</dd>
+          <dt>N</dt><dd>Nova</dd><dt>+</dt><dd>Extra ship</dd>
+        </dl>
+        <a className="source" href="https://github.com/bell-kevin/glimmerfront">Source code · AGPL v3</a>
       </section>
     </main>
   );
