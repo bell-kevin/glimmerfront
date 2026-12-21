@@ -117,7 +117,7 @@ canvas:focus-visible { outline-offset: -3px; border-radius: inherit; }
 }
 .title span { display: block; color: var(--mint); font-size: 1.1em; text-shadow: 0 .057em #2873a5, 0 .1em #121845; }
 .launch { position: absolute; inset-inline: 4%; bottom: 7%; }
-.launch p, .eyebrow { margin-top: .95rem; font: 700 clamp(.6rem, 3.3cqw, .92rem) var(--mono); letter-spacing: .065em; text-transform: uppercase; }
+.launch p, .eyebrow { margin-top: .95rem; font: 700 clamp(.68rem, 3.3cqw, .92rem) var(--mono); letter-spacing: .065em; text-transform: uppercase; }
 .primary {
   margin-inline: auto;
   width: min(78%, 18rem);
@@ -126,7 +126,7 @@ canvas:focus-visible { outline-offset: -3px; border-radius: inherit; }
   background: var(--mint);
   box-shadow: 0 .3rem #218890, 0 0 1.8rem #62ffed44;
   color: #061631;
-  font-size: clamp(.79rem, 4.5cqw, 1.25rem);
+  font-size: clamp(.8rem, 4.5cqw, 1.25rem);
   font-weight: 850;
   letter-spacing: .045em;
   text-transform: uppercase;
@@ -134,26 +134,27 @@ canvas:focus-visible { outline-offset: -3px; border-radius: inherit; }
 .primary:hover:not(:disabled) { background: #bdfff2; }
 
 .hud, .wave-card, .boss-meter, .announcement { position: absolute; pointer-events: none; }
+/* The playfield gets particularly narrow when a phone is sideways. Keep HUD text readable. */
 .hud {
   display: grid; grid-template-columns: 1.65fr repeat(3, 1fr); inset: 0 0 auto;
   padding: 2.8cqw 4cqw 2.6cqw;
-  font: 700 4.7cqw var(--mono);
+  font: 700 max(.875rem, 4.7cqw) var(--mono);
   background: linear-gradient(#080e27, #0c1230de);
   border-bottom: 1px solid var(--edge);
 }
 .hud div { display: grid; gap: .7cqw; }
 .hud div:not(:first-child) { text-align: right; }
-.hud span { font: 650 2.9cqw system-ui; text-transform: uppercase; letter-spacing: .12em; color: #babfe4; }
+.hud span { font: 650 max(.6875rem, 2.9cqw) system-ui; text-transform: uppercase; letter-spacing: .12em; color: #babfe4; }
 .hud div:last-of-type strong { color: #ffda7f; }
 .hud strong { font-size: inherit; overflow-wrap: anywhere; }
 .hud i { position: absolute; bottom: 0; width: 100%; height: 2px; background: #ffda7f; transform-origin: left; transition: transform .1s linear; }
 .wave-card, .boss-meter { inset-inline: 0; top: 35%; text-align: center; }
-.wave-card span { display: block; color: var(--mint); text-transform: uppercase; font: 700 3.3cqw var(--mono); letter-spacing: .15em; }
+.wave-card span { display: block; color: var(--mint); text-transform: uppercase; font: 700 max(.6875rem, 3.3cqw) var(--mono); letter-spacing: .15em; }
 .wave-card p { font-size: clamp(.7rem, 3.8cqw, 1rem); }
 .wave-card strong { font-weight: 900; font-style: italic; font-size: 8cqw; }
-.boss-meter { top: 9.8%; inset-inline: 5%; display: flex; align-items: center; gap: 3cqw; font-size: 3cqw; white-space: nowrap; color: #ffafca; }
+.boss-meter { top: max(3.25rem, 9.8%); inset-inline: 5%; display: flex; align-items: center; gap: 3cqw; font-size: max(.6875rem, 3cqw); white-space: nowrap; color: #ffafca; }
 .boss-meter progress { width: 100%; height: 1.4cqw; accent-color: #ff7fae; }
-.announcement { top: 14%; inset-inline: 0; text-align: center; color: var(--mint); font: 700 3.3cqw var(--mono); text-shadow: 0 1px 4px #050b20; }
+.announcement { top: max(4.25rem, 14%); inset-inline: 0; text-align: center; color: var(--mint); font: 700 max(.6875rem, 3.3cqw) var(--mono); text-shadow: 0 1px 4px #050b20; }
 .flight-controls { margin-top: .65rem; display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
 .flight-controls button { min-width: 0; padding-inline: .35rem; }
 .flight-controls svg { color: var(--mint); }
@@ -190,11 +191,14 @@ dialog .ranking { max-height: none; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .shell { --field-width: calc(var(--available) * .5625); --inset: .25rem; }
+  .hud { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); column-gap: .3rem; }
+  .hud div { min-width: 0; }
+  .hud span { letter-spacing: .035em; }
   .flight-controls { position: absolute; left: calc(100% + 1rem); top: 50%; transform: translateY(-50%); grid-template-columns: 1fr; width: min(8rem, 18vw); }
-  .flight-controls button { flex-direction: column; gap: .2rem; font-size: .72rem; }
+  .flight-controls button { flex-direction: column; gap: .2rem; font-size: .8rem; }
   .overlay form { gap: .2rem; }
   .overlay .primary { width: 99%; }
-  .primary { padding-inline: .3rem; font-size: 4.6cqw; }
+  .primary { padding-inline: .3rem; font-size: clamp(.8rem, 4.6cqw, 1.25rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hud i { transition: none; }
