@@ -1,4 +1,4 @@
-import { BookOpen, Code, Crosshair, Gem, Keyboard, Orbit, Pause, Play, Sparkles, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { BookOpen, Code, Crosshair, Gem, Keyboard, Music, Orbit, Pause, Play, Sparkles, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { randomSeed } from './game/rng';
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { BOSS_NAMES, bossFor } from './game/boss';
@@ -14,6 +14,7 @@ type Drag = { id: number; x: number; y: number; originalX: number; originalY: nu
 const SCORE_KEY = 'glimmerfront:scores:v1';
 const SOUND_KEY = 'glimmerfront:sound:v1';
 const FIRE_KEY = 'glimmerfront:auto-fire:v1';
+const MUSIC_KEY = 'glimmerfront:music:v1';
 const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyX', 'KeyP', 'Escape']);
 const nf = new Intl.NumberFormat();
 
@@ -40,6 +41,7 @@ export default function App() {
   const [scores, setScores] = useState(() => parseScores(readStorage(SCORE_KEY)));
   const [sound, setSound] = useState(() => readStorage(SOUND_KEY) === 'on');
   const [auto, setAuto] = useState(() => readStorage(FIRE_KEY) !== 'off');
+  const [music, setMusic] = useState(() => readStorage(MUSIC_KEY) !== 'off');
   const [saved, setSaved] = useState(false);
   const [stored, setStored] = useState(true);
   const [name, setName] = useState('');
@@ -58,7 +60,7 @@ export default function App() {
   const nova = useRef(false);
   const keys = useRef(new Set<string>());
   const audio = useRef<ArcadeAudio | null>(null);
-  const settings = useRef({ sound, auto });
+  const settings = useRef({ sound, auto, music });
   const banner = useRef('');
 
   const clearInput = () => { keys.current.clear(); drag.current = null; nova.current = false; };
@@ -191,6 +193,14 @@ export default function App() {
       } else {
         elapsed = 0;
       }
+      // Music follows the Sound and Music switches: a calm tune on the title,
+      // the wave tune in flight, a faster one while a guardian is out, and
+      // silence when paused or after a run.
+      const tune = !settings.current.sound || !settings.current.music ? null
+        : currentMode === 'ready' ? 'title'
+        : currentMode !== 'playing' ? null
+        : current.boss || (isBossWave(current.wave) && current.interlude > 0) ? 'guardian' : 'field';
+      audio.current?.song(tune);
       if (needsDraw || changedMode || currentMode === 'playing') {
         renderer.draw(current, motion.matches, currentMode === 'ready');
         needsDraw = false;
@@ -260,6 +270,13 @@ export default function App() {
     setSound(!sound);
     if (mode === 'playing') canvas.current?.focus({ preventScroll: true });
   }
+  function switchMusic() {
+    settings.current.music = !music;
+    if (!music && sound) audio.current?.enable();
+    writeStorage(MUSIC_KEY, music ? 'off' : 'on');
+    setMusic(!music);
+    if (mode === 'playing') canvas.current?.focus({ preventScroll: true });
+  }
   function switchAuto() {
     settings.current.auto = !auto;
     writeStorage(FIRE_KEY, auto ? 'off' : 'on');
@@ -279,6 +296,7 @@ export default function App() {
     <div className="settings">
       <button aria-pressed={auto} onClick={switchAuto}><Crosshair /> Auto-fire <b>{auto ? 'On' : 'Off'}</b></button>
       <button aria-pressed={sound} onClick={switchSound}>{sound ? <Volume2 /> : <VolumeX />} Sound <b>{sound ? 'On' : 'Off'}</b></button>
+      <button aria-pressed={music} disabled={!sound} onClick={switchMusic}><Music /> Music <b>{sound && music ? 'On' : 'Off'}</b></button>
     </div>
     <a href="https://github.com/bell-kevin/glimmerfront" target="_blank" rel="noreferrer"><Code /> Source code · AGPL v3</a>
   </>;
