@@ -317,7 +317,7 @@ export default function App() {
     <div className="settings">
       <button aria-pressed={auto} onClick={switchAuto}><Crosshair /> Auto-fire <b>{auto ? 'On' : 'Off'}</b></button>
       <button aria-pressed={sound} onClick={switchSound}>{sound ? <Volume2 /> : <VolumeX />} Sound <b>{sound ? 'On' : 'Off'}</b></button>
-      <button aria-pressed={music} disabled={!sound} onClick={switchMusic}><Music /> Music <b>{sound && music ? 'On' : 'Off'}</b></button>
+      <button aria-pressed={sound && music} disabled={!sound} onClick={switchMusic}><Music /> Music <b>{sound && music ? 'On' : 'Off'}</b></button>
     </div>
     <a href="https://github.com/bell-kevin/glimmerfront" target="_blank" rel="noreferrer"><Code /> Source code · AGPL v3</a>
   </>;
