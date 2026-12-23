@@ -1,4 +1,5 @@
 import { makeSky } from './sky';
+import { drawGuardian } from './bosses';
 import { eyePositions } from '../game/boss';
 import { FIELD_H as H, FIELD_W as W, type EnemyKind, type Game, type GameEvent, type PickupKind } from '../game/types';
 
@@ -103,6 +104,7 @@ export class Renderer {
       c.restore();
     }
     if (boss) {
+      drawGuardian(c, boss, g.time, reduced);
       if (boss.kind === 'twinheart') {
         for (const [x, y] of eyePositions(boss)) {
           c.beginPath(); c.moveTo(boss.x, boss.y); c.lineTo(x, y);
@@ -112,20 +114,6 @@ export class Renderer {
           circle(c, x, y, 3); c.fillStyle = '#fff1ef'; c.fill();
         }
       }
-      c.save(); c.translate(boss.x, boss.y);
-      const fill = boss.kind === 'bloom' ? '#ffc193' : boss.kind === 'tidecutter' ? '#eba5ff' : '#ff9caf';
-      c.fillStyle = boss.flash > 0 && !reduced ? '#fff' : fill;
-      const petals = boss.kind === 'bloom' ? 8 : boss.kind === 'tidecutter' ? 4 : 6;
-      const points: number[] = [];
-      for (let i = 0; i < petals * 2; i++) {
-        const a = i * Math.PI / petals + (reduced ? 0 : g.time * 0.18);
-        const r = boss.r * (i % 2 === 0 ? 1.16 : 0.63);
-        points.push(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      polygon(c, points); c.fill();
-      circle(c, 0, 0, boss.r * 0.61); c.fillStyle = '#3b183f'; c.fill();
-      circle(c, 0, 0, boss.r * 0.23); c.fillStyle = '#fff3dc'; c.fill();
-      c.restore();
     }
     for (const gem of g.gems) {
       c.fillStyle = '#f8db8e'; polygon(c, [gem.x, gem.y - 3.5, gem.x + 2.5, gem.y, gem.x, gem.y + 3.5, gem.x - 2.5, gem.y]); c.fill();
