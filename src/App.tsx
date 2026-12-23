@@ -7,6 +7,7 @@ import { FIELD_H, FIELD_W, STEP, type Game, type PickupKind } from './game/types
 import { CHAIN_TIME, createGame, step } from './game/world';
 import { isBossWave } from './game/waves';
 import { ArcadeAudio } from './ui/audio';
+import { Gamepads } from './ui/gamepad';
 import { PICKUP, PICKUP_NAMES, Renderer } from './ui/render';
 
 type Mode = 'ready' | 'playing' | 'paused' | 'over';
@@ -62,6 +63,8 @@ export default function App() {
   const audio = useRef<ArcadeAudio | null>(null);
   const settings = useRef({ sound, auto, music });
   const banner = useRef('');
+  // The game loop is set up once, so it reaches the newest start and resume through this.
+  const padActions = useRef({ start: () => {}, resume: () => {} });
 
   const clearInput = () => { keys.current.clear(); drag.current = null; nova.current = false; };
 
@@ -104,6 +107,10 @@ export default function App() {
   }
 
   useEffect(() => {
+    padActions.current = { start, resume };
+  });
+
+  useEffect(() => {
     const el = canvas.current;
     if (!el) return;
     let renderer: Renderer;
@@ -123,6 +130,7 @@ export default function App() {
     let modeBefore: Mode = 'ready';
     let needsDraw = true;
     let clearNoticeAt = 0;
+    const pads = new Gamepads();
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const { width } = el.getBoundingClientRect();
@@ -142,18 +150,30 @@ export default function App() {
       const dt = !changedMode && before !== null ? Math.min(0.1, (now - before) / 1000) : 0;
       before = now;
       modeBefore = currentMode;
+      const pad = pads.poll();
+      if (pad?.start) {
+        // Start pauses, resumes, or launches a new run.
+        if (currentMode === 'playing') {
+          clearInput();
+          active.current = 'paused';
+          setMode('paused');
+        } else if (currentMode === 'paused') padActions.current.resume();
+        else padActions.current.start();
+      }
+      if (pad?.nova && currentMode === 'playing') nova.current = true;
       if (currentMode === 'playing') {
         elapsed += dt;
         const pressed = keys.current;
         const isDown = (a: string, b: string) => Number(pressed.has(a) || pressed.has(b));
         while (elapsed >= STEP) {
           const pointer = drag.current;
+          const clamp = (v: number) => Math.max(-1, Math.min(1, v));
           step(current, {
-            moveX: isDown('ArrowRight', 'KeyD') - isDown('ArrowLeft', 'KeyA'),
-            moveY: isDown('ArrowDown', 'KeyS') - isDown('ArrowUp', 'KeyW'),
+            moveX: clamp(isDown('ArrowRight', 'KeyD') - isDown('ArrowLeft', 'KeyA') + (pad?.x ?? 0)),
+            moveY: clamp(isDown('ArrowDown', 'KeyS') - isDown('ArrowUp', 'KeyW') + (pad?.y ?? 0)),
             targetX: pointer?.targetX ?? null,
             targetY: pointer?.targetY ?? null,
-            fire: settings.current.auto || pointer !== null || pressed.has('Space'),
+            fire: settings.current.auto || pointer !== null || pressed.has('Space') || (pad?.fire ?? false),
             nova: nova.current,
           });
           nova.current = false;
@@ -293,6 +313,7 @@ export default function App() {
       <div><dt>Pause</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd></div>
     </dl>
     <p>Drag anywhere to steer and fire. Tap with a second finger to clear enemy shots with a nova.</p>
+    <p>With a game pad, steer with the stick or d-pad, fire with A, use a nova with B and pause with Start.</p>
     <div className="settings">
       <button aria-pressed={auto} onClick={switchAuto}><Crosshair /> Auto-fire <b>{auto ? 'On' : 'Off'}</b></button>
       <button aria-pressed={sound} onClick={switchSound}>{sound ? <Volume2 /> : <VolumeX />} Sound <b>{sound ? 'On' : 'Off'}</b></button>
