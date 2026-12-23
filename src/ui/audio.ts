@@ -1,14 +1,22 @@
 import type { GameEvent } from '../game/types';
+import { Music, type Song } from './music';
 
 export class ArcadeAudio {
   private context?: AudioContext;
   private last = new Map<string, number>();
+  private music?: Music;
 
   enable(): void {
     try {
       this.context ??= new AudioContext();
+      this.music ??= new Music(this.context);
       void this.context.resume().catch(() => {});
     } catch { /* Audio is optional. */ }
+  }
+
+  /** Plays a tune, or stops the music with null. Waits for enable(). */
+  song(song: Song | null): void {
+    this.music?.play(song);
   }
 
   play(events: GameEvent[]): void {
